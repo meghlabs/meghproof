@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MeghProof by MeghLabs</title><style>body{font-family:system-ui;background:#eef2f8;color:#111;margin:0;padding:16px}.wrap{max-width:860px;margin:auto}.card{background:#fff;border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 4px 18px rgba(10,30,80,.10)}.hero{background:linear-gradient(135deg,#0b2a6b,#123a8a);color:#fff}.brand{font-size:26px;font-weight:900}input,textarea,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ccd6ea;border-radius:10px;box-sizing:border-box;font-size:16px}button{background:#0b2a6b;color:#fff;border:0;padding:12px 18px;border-radius:10px;font-weight:700;cursor:pointer;margin:4px 4px 4px 0}button.light{background:#e6ecfa;color:#0b2a6b}.item{border-top:1px solid #e3e9f5;padding:10px 0}.muted{color:#5a6b8a}.big{font-size:28px;font-weight:900}pre{white-space:pre-wrap;background:#f3f6fc;padding:12px;border-radius:10px}</style></head><body><div class="wrap">
+<div class="card hero"><div class="brand">☁ MeghProof</div><p>Proof that a photo, video or text existed at a time, with a fingerprint anyone can verify.</p><p>by MeghLabs</p></div>
+<div class="card"><h2>Create proof</h2><input id="name" placeholder="Your name"><textarea id="text" rows="4" placeholder="Paste text, or leave empty and choose a file"></textarea><input id="file" type="file"><button onclick="createProof()">Create Proof</button><pre id="out"></pre><button class="light" onclick="downloadCert()">Download Certificate</button></div>
+<div class="card"><h2>Verify</h2><textarea id="vtext" rows="3" placeholder="Paste the same text to verify"></textarea><input id="vhash" placeholder="Paste proof fingerprint"><button onclick="verify()">Verify</button><p id="vout"></p></div>
+<div class="card"><h2>My proofs</h2><div id="list"></div></div>
+<div class="card"><p class="muted">Demo version. Data stays in this browser on this device. Nothing is uploaded.</p></div>
+</div><script>
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function save(k,v){localStorage.setItem(k,JSON.stringify(v))}
+let lastCert='';
+async function sha(buf){const h=await crypto.subtle.digest('SHA-256',buf);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function createProof(){let hash,what;const f=document.getElementById('file').files[0];if(f){hash=await sha(await f.arrayBuffer());what='file: '+f.name}else{const t=document.getElementById('text').value;if(!t){alert('Write text or choose a file');return}hash=await sha(new TextEncoder().encode(t));what='text'}
+const rec={name:document.getElementById('name').value||'Unknown',what,hash,time:new Date().toISOString()};let a=load('proofs',[]);a.unshift(rec);save('proofs',a);
+lastCert='MeghProof Certificate\nName: '+rec.name+'\nItem: '+what+'\nTime: '+rec.time+'\nFingerprint (SHA-256): '+hash+'\nNote: This proves the item existed at this time. It does not by itself prove who created it.';
+document.getElementById('out').textContent=lastCert;render()}
+function downloadCert(){if(!lastCert){alert('Create a proof first');return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lastCert],{type:'text/plain'}));a.download='meghproof-certificate.txt';a.click()}
+async function verify(){const t=document.getElementById('vtext').value;const h=await sha(new TextEncoder().encode(t));const ok=h===document.getElementById('vhash').value.trim().toLowerCase();document.getElementById('vout').textContent=ok?'✅ Match. This text is unchanged.':'❌ No match. Text or fingerprint is different.'}
+function render(){document.getElementById('list').innerHTML=load('proofs',[]).map(p=>'<div class="item"><b>'+esc(p.what)+'</b><br><span class="muted">'+esc(p.time)+'</span><br><small>'+esc(p.hash)+'</small></div>').join('')||'<p class="muted">No proofs yet.</p>'}render();
+</script></body></html>
